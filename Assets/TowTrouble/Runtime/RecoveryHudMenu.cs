@@ -30,7 +30,9 @@ namespace TowTrouble
             Button(pageRoot,"HOW TO PLAY",80,multiplayer?450:380,396,()=>Show("Help"));
             Button(pageRoot,"SETTINGS",80,multiplayer?520:450,396,()=>{returnPage="Main";firstSetup=false;Show("Settings");});
             Button(pageRoot,"CREDITS",80,634,190,()=>Show("Credits"),false,42);
+#if !UNITY_SWITCH
             Button(pageRoot,"QUIT",286,634,190,()=>Application.Quit(),false,42);
+#endif
             Text(pageRoot,"TOW COUNTY · RECOVERY SERVICE",82,728,394,28,15,Muted);
             var catalog=session.GarageCatalog;var build=P.Build(P.vehicle);var body=catalog?.Find(build.Item(GarageSlot.Assembly,catalog));
             bool modified=build.Items!=null&&build.Items.Any(id=>!string.IsNullOrEmpty(id)&&!id.StartsWith("stock_",StringComparison.Ordinal)&&!id.StartsWith("paint_",StringComparison.Ordinal));
