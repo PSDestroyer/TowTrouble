@@ -13,10 +13,9 @@ namespace TowTrouble
         private readonly List<BoardHint> boardHints = new List<BoardHint>();
         private TMP_Text boardSelectionHint;
         private UnityEngine.UI.ScrollRect boardScroll;
-        private UnityEngine.UI.Button[] boardDialogButtons;
         private EventSystem boardEventSystem;
         private bool boardOwnsNavigation, boardPreviousNavigation, boardSubmitRelease;
-        private int boardOpenFrame, boardMoveDirection, boardDialogIndex;
+        private int boardOpenFrame, boardMoveDirection;
         private float boardNextMove;
 
         private sealed class BoardHint
@@ -89,28 +88,10 @@ namespace TowTrouble
         private void CloseBoard()
         { session.ConsumeMenuInput(); session.CloseOverlay(); Show("Gameplay"); }
 
-        private void ConfigureBoardDialog()
-        {
-            SetBoardNavigation(true); boardSubmitRelease = true; boardMoveDirection = 0; boardDialogIndex = 0;
-            boardHints.Clear();
-            boardDialogButtons = pageRoot.GetComponentsInChildren<UnityEngine.UI.Button>();
-            if (boardDialogButtons.Length > 0) AddBoardHint(boardDialogButtons[0], 2, false);
-            if (boardDialogButtons.Length > 1) AddBoardHint(boardDialogButtons[1], 3, false);
-            RefreshBoardHints();
-        }
-        private void FocusBoardDialog()
-        {
-            if (EventSystem.current == null || boardDialogButtons == null || boardDialogButtons.Length == 0) return;
-            var button = boardDialogButtons[Mathf.Clamp(boardDialogIndex, 0, boardDialogButtons.Length - 1)];
-            if (button != null && EventSystem.current.currentSelectedGameObject != button.gameObject)
-                EventSystem.current.SetSelectedGameObject(button.gameObject);
-        }
-
         // Board input owns navigation/submit; pointer clicks and scroll events still use uGUI.
         private bool HandleBoardControls(bool online)
         {
-            bool dialog = page == "Confirm" && confirmationReturn == "Board";
-            if (!online || page != "Board" && !dialog) { SetBoardNavigation(false); return false; }
+            if (!online || page != "Board") { SetBoardNavigation(false); return false; }
             SetBoardNavigation(true);
             RefreshBoardHints();
             var keyboard = Keyboard.current; var pad = RecoveryInputDevices.Pad;
@@ -119,8 +100,7 @@ namespace TowTrouble
             if (cancel)
             {
                 session.ConsumeMenuInput();
-                if (dialog) Show("Board");
-                else CloseBoard();
+                CloseBoard();
                 return true;
             }
             if (page == "Board")
@@ -138,22 +118,19 @@ namespace TowTrouble
                 { RememberBoardScroll(); SelectBoardTab(next); boardMoveDirection = 0; return true; }
             }
 
-            int direction = BoardMoveDirection(keyboard, pad, dialog);
+            int direction = BoardMoveDirection(keyboard, pad);
             if (direction == 0) boardMoveDirection = 0;
             else if (direction != boardMoveDirection || Time.unscaledTime >= boardNextMove)
             {
                 bool first = direction != boardMoveDirection;
                 boardMoveDirection = direction; boardNextMove = Time.unscaledTime + (first ? .35f : .12f);
-                if (dialog)
-                { boardDialogIndex = Mathf.Clamp(boardDialogIndex + direction, 0, boardDialogButtons.Length - 1); FocusBoardDialog(); }
-                else if (boardEntries.Count > 0)
+                if (boardEntries.Count > 0)
                 {
                     int current = Mathf.Max(0, boardEntries.IndexOf(boardIndex));
                     int next = Mathf.Clamp(current + direction, 0, boardEntries.Count - 1);
                     if (next != current) SelectBoardRecovery(boardEntries[next]);
                 }
             }
-            if (dialog) FocusBoardDialog();
             bool held = keyboard != null && (keyboard.enterKey.isPressed || keyboard.numpadEnterKey.isPressed) ||
                 RecoveryInputPrompts.Confirm(pad)?.isPressed == true;
             bool pressed = keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) ||
@@ -163,20 +140,19 @@ namespace TowTrouble
             {
                 boardSubmitRelease = true;
                 session.ConsumeMenuInput();
-                if (dialog) boardDialogButtons[boardDialogIndex].onClick.Invoke();
-                else BoardPrimaryAction();
+                BoardPrimaryAction();
             }
             return true;
         }
 
-        private static int BoardMoveDirection(Keyboard keyboard, Gamepad pad, bool dialog)
+        private static int BoardMoveDirection(Keyboard keyboard, Gamepad pad)
         {
-            bool up = keyboard != null && (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed || dialog && keyboard.leftArrowKey.isPressed);
-            bool down = keyboard != null && (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed || dialog && keyboard.rightArrowKey.isPressed);
+            bool up = keyboard != null && (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed);
+            bool down = keyboard != null && (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed);
             if (!up && !down && pad != null)
             {
-                up = pad.dpad.up.isPressed || pad.leftStick.y.ReadValue() > .55f || dialog && (pad.dpad.left.isPressed || pad.leftStick.x.ReadValue() < -.55f);
-                down = pad.dpad.down.isPressed || pad.leftStick.y.ReadValue() < -.55f || dialog && (pad.dpad.right.isPressed || pad.leftStick.x.ReadValue() > .55f);
+                up = pad.dpad.up.isPressed || pad.leftStick.y.ReadValue() > .55f;
+                down = pad.dpad.down.isPressed || pad.leftStick.y.ReadValue() < -.55f;
             }
             return up == down ? 0 : up ? -1 : 1;
         }

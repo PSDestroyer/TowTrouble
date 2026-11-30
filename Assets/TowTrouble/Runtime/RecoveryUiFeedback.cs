@@ -10,7 +10,7 @@ namespace TowTrouble
         private RecoveryPlateGraphic plate;
         private UnityEngine.UI.Button button;
         private CanvasGroup group;
-        private bool selected,hovered,pressed,layoutDriven;
+        private bool selected,hovered,pressed,layoutDriven,directAction;
         private UnityEngine.UI.Slider slider;
         private TMPro.TMP_Text sliderLabel;
         private UnityEngine.UI.Graphic sliderFill;
@@ -32,6 +32,12 @@ namespace TowTrouble
         }
         public void ConfigureButton(bool preferredFocus)
         { EnsureReferences();PreferredFocus=preferredFocus;RefreshButton(); }
+        public void ConfigureDirectAction()
+        {
+            EnsureReferences();directAction=true;PreferredFocus=false;selected=false;
+            var navigation=button.navigation;navigation.mode=UnityEngine.UI.Navigation.Mode.None;button.navigation=navigation;
+            RefreshButton();
+        }
         public void ConfigureHint(UnityEngine.UI.Image cap,TMPro.TMP_Text key)
         { hints.Add((cap,key));RefreshButton(); }
         private void CacheForeground()
@@ -76,12 +82,12 @@ namespace TowTrouble
             plate.State(available&&(focus||hovered),available&&pressed);
             if(group!=null)group.alpha=available?1:.48f;
         }
-        public void OnSelect(BaseEventData e){selected=true;RefreshSlider();RefreshButton();}
+        public void OnSelect(BaseEventData e){selected=!directAction;RefreshSlider();RefreshButton();}
         public void OnDeselect(BaseEventData e){selected=false;pressed=false;RefreshSlider();RefreshButton();}
         public void OnPointerEnter(PointerEventData e)
         {
             hovered=true;
-            if(button!=null&&button.IsActive()&&button.IsInteractable()&&EventSystem.current!=null)
+            if(!directAction&&button!=null&&button.IsActive()&&button.IsInteractable()&&EventSystem.current!=null)
                 EventSystem.current.SetSelectedGameObject(gameObject,e);
             RefreshSlider();RefreshButton();
         }
@@ -90,7 +96,7 @@ namespace TowTrouble
         public void OnPointerUp(PointerEventData e){pressed=false;RefreshSlider();}
         public void OnSubmit(BaseEventData e){submitUntil=Time.unscaledTime+.09f;}
         private void OnEnable()
-        { EnsureReferences();selected=EventSystem.current!=null&&EventSystem.current.currentSelectedGameObject==gameObject;RefreshSlider();RefreshButton(); }
+        { EnsureReferences();selected=!directAction&&EventSystem.current!=null&&EventSystem.current.currentSelectedGameObject==gameObject;RefreshSlider();RefreshButton(); }
         private void OnDisable(){selected=hovered=pressed=false;submitUntil=0;RefreshSlider();RefreshButton();}
         private void Update()
         {

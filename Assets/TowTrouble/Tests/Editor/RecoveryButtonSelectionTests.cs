@@ -108,5 +108,23 @@ namespace TowTrouble.Tests
                 es.SetSelectedGameObject(cancel.gameObject); Assert.That(image.color,Is.EqualTo(Paper)); Assert.That(label.color,Is.EqualTo(Ink)); Assert.That(icon.color,Is.EqualTo(Color.green));
             });
         }
+        [Test] public void DirectActionButtonsDoNotTakeFocusAndRemainClickable()
+        {
+            WithButtons((es,confirm,cancel)=>
+            {
+                confirm.GetComponent<RecoveryUiFeedback>().ConfigureDirectAction();
+                cancel.GetComponent<RecoveryUiFeedback>().ConfigureDirectAction();
+                Assert.That(confirm.navigation.mode,Is.EqualTo(UnityEngine.UI.Navigation.Mode.None));
+                Assert.That(cancel.navigation.mode,Is.EqualTo(UnityEngine.UI.Navigation.Mode.None));
+                es.SetSelectedGameObject(null);
+                ExecuteEvents.Execute(cancel.gameObject,new PointerEventData(es),ExecuteEvents.pointerEnterHandler);
+                Assert.That(es.currentSelectedGameObject,Is.Null);
+                es.SetSelectedGameObject(cancel.gameObject);
+                Assert.That(Plate(cancel).Style,Is.EqualTo(RecoveryPlateStyle.Charcoal));
+                int clicks=0;cancel.onClick.AddListener(()=>clicks++);
+                ExecuteEvents.Execute(cancel.gameObject,new PointerEventData(es){button=PointerEventData.InputButton.Left},ExecuteEvents.pointerClickHandler);
+                Assert.That(clicks,Is.EqualTo(1));
+            });
+        }
     }
 }

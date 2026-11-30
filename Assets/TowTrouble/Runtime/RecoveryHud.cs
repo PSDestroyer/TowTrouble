@@ -135,6 +135,7 @@ namespace TowTrouble
         private IEnumerator FocusFirst()
         {
             var target=pageRoot;string remembered=focusName;yield return null;if(page=="Gameplay"||target==null||target!=pageRoot||!target.gameObject.activeInHierarchy)yield break;
+            if (page == "Confirm") yield break;
             if (page == "Board") { FocusBoardRecovery(); yield break; }
             if (page == "Garage") { FocusGarageUI(); yield break; }
             if (IsGeneralMenu) { FocusMenuControl(); yield break; }
@@ -242,6 +243,7 @@ namespace TowTrouble
             wasOnline=online;
             if(UpdateContractIntroHud())return;
             UpdateBusyPresentation(Time.unscaledTime);
+            if (HandleConfirmationControls()) return;
             if (HandleGarageControls(online)) return;
             if (HandleBoardControls(online)) return;
             if (HandleMenuControls()) return;

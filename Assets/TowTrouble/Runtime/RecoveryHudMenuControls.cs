@@ -22,9 +22,10 @@ namespace TowTrouble
         private readonly Dictionary<GameObject,string> menuDescriptions = new Dictionary<GameObject,string>();
         private TMP_Text menuHelp, menuFooter;
         private Action pendingConfirmation;
+        private UnityEngine.UI.Button confirmationConfirm, confirmationCancel;
         private string confirmationQuestion, confirmationAction = "CONFIRM", preferredMenuFocus;
         private UnityEngine.UI.Selectable[] menuControls = Array.Empty<UnityEngine.UI.Selectable>();
-        private bool IsGeneralMenu => page!="Gameplay" && page!="Garage" && page!="Board" && !(page=="Confirm"&&confirmationReturn=="Board");
+        private bool IsGeneralMenu => page!="Gameplay" && page!="Garage" && page!="Board" && page!="Confirm";
         private void SetMenuNavigation(bool active)
         {
             if(active&&!menuOwnsNavigation&&EventSystem.current!=null)
@@ -80,7 +81,7 @@ namespace TowTrouble
         private void ConfigureMenuPage()
         {
             renderedMenuFocusKey=MenuFocusKey(page);
-            SetMenuNavigation(IsGeneralMenu);
+            SetMenuNavigation(IsGeneralMenu||page=="Confirm");
             bool entering=configuredMenuPage!=page;
             menuRelease=true;menuFrame=Time.frameCount;if(entering){menuX=menuY=0;configuredMenuPage=page;}
             if(!IsGeneralMenu)return;
@@ -176,6 +177,27 @@ namespace TowTrouble
             return true;
         }
         private void PlayMenuMove(){PlayUi(RecoverySound.Navigate);}
+        private bool HandleConfirmationControls()
+        {
+            if(page!="Confirm")return false;
+            SetMenuNavigation(true);
+            EventSystem.current?.SetSelectedGameObject(null);
+            if(Time.frameCount==menuFrame)return true;
+            var keyboard=Keyboard.current;var pad=RecoveryInputDevices.Pad;
+            bool held=keyboard?.enterKey.isPressed==true||keyboard?.numpadEnterKey.isPressed==true||RecoveryInputPrompts.Confirm(pad)?.isPressed==true;
+            bool cancelHeld=keyboard?.escapeKey.isPressed==true||RecoveryInputPrompts.Cancel(pad)?.isPressed==true;
+            // The press that opened the dialog must be released before either action can run.
+            if(menuRelease){if(!held&&!cancelHeld)menuRelease=false;return true;}
+            bool confirm=keyboard?.enterKey.wasPressedThisFrame==true||keyboard?.numpadEnterKey.wasPressedThisFrame==true||RecoveryInputPrompts.Confirm(pad)?.wasPressedThisFrame==true;
+            bool cancel=keyboard?.escapeKey.wasPressedThisFrame==true||RecoveryInputPrompts.Cancel(pad)?.wasPressedThisFrame==true;
+            if(confirm||cancel)
+            {
+                menuRelease=true;session.ConsumeMenuInput();
+                var button=cancel?confirmationCancel:confirmationConfirm;
+                if(button!=null&&button.IsInteractable())button.onClick.Invoke();
+            }
+            return true;
+        }
         private void MenuBack()
         {
             if(displayPending){RevertDisplay();return;}
@@ -213,9 +235,10 @@ namespace TowTrouble
             float buttonWidth=(width-padding*2-gap)*.5f;
             var confirm=Button(card,confirmationAction,padding,buttonY,buttonWidth,()=>{var action=pendingConfirmation;pendingConfirmation=null;action?.Invoke();},true,64);
             var cancel=Button(card,"CANCEL",padding+buttonWidth+gap,buttonY,buttonWidth,()=>MenuBack(),false,64);
-            preferredMenuFocus="CANCEL";
-            if(confirmationReturn=="Board")ConfigureBoardDialog();
-            else {ConfirmationHint(confirm,"confirm");ConfirmationHint(cancel,"back");}
+            confirmationConfirm=confirm;confirmationCancel=cancel;
+            confirm.GetComponent<RecoveryUiFeedback>().ConfigureDirectAction();
+            cancel.GetComponent<RecoveryUiFeedback>().ConfigureDirectAction();
+            ConfirmationHint(confirm,"confirm");ConfirmationHint(cancel,"back");
         }
         private void ConfirmationHint(UnityEngine.UI.Button button,string kind)
         {
