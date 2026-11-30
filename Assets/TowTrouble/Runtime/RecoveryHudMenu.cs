@@ -189,6 +189,10 @@ namespace TowTrouble
             menuScroll.horizontal=false;menuScroll.scrollSensitivity=45;menuScroll.movementType=UnityEngine.UI.ScrollRect.MovementType.Clamped;
             var viewport=Stretch("Viewport",scrollRoot);viewport.gameObject.AddComponent<UnityEngine.UI.Image>().color=Color.white;viewport.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic=false;
             string notices=Resources.Load<TextAsset>("TowThirdPartyNotices")?.text??"Third-party notices could not be loaded.";
+#if !UNITY_SWITCH
+            var fishNetNotice=Resources.Load<TextAsset>("TowFishNetNotice");
+            if(fishNetNotice!=null)notices+="\n\n"+fishNetNotice.text;
+#endif
             var content=Node("Notices content",viewport,0,0,1150,500);var text=Text(content,notices,0,0,1150,500,16,Muted);text.enableAutoSizing=false;RecoveryLocalizedText.Bind(text,false);
             float height=Mathf.Max(420,text.GetLocalizedPreferredValues(notices,1150,0).y+20);content.sizeDelta=new Vector2(1150,height);text.rectTransform.sizeDelta=content.sizeDelta;
             menuScroll.content=content;menuScroll.viewport=viewport;
